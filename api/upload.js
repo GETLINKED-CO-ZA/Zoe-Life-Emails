@@ -14,7 +14,7 @@ function passwordMatches(supplied) {
 import { put } from '@vercel/blob';
 
 // Keep uploads small enough for Vercel's request-body limit.
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 
 function detectType(buf) {
   if (buf.length > 8 &&
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
 
   if (!buffer.length || buffer.length > MAX_BYTES) {
     return res.status(400).json({
-      error: 'Image is empty or larger than 2 MB after resizing.'
+      error: 'Image is empty or larger than 3 MB after resizing.'
     });
   }
 
