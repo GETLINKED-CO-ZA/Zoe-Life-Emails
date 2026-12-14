@@ -19,9 +19,14 @@ A separately branded email composition and distribution workspace adapted from t
    - `BREVO_API_KEY` = the Brevo API key for the Zoe-Life sending account
    - `SENDER_EMAIL` = the verified sender email address in Brevo (for example `comfort@zoelife.co.za`, once verified)
    - `SENDER_NAME` = `Zoe-Life Natural Linen`
-   - `BLOB_READ_WRITE_TOKEN` = the Vercel Blob token
+   - No manually-created `BLOB_READ_WRITE_TOKEN` is needed when the Vercel project is connected to Blob using OIDC. Keep the automatically-added `BLOB_STORE_ID` and OIDC connection variables.
    - `COPY_EMAIL` = optional address to receive a copy of each campaign; leave unset to disable copies
 4. Redeploy after setting the variables.
+
+## Blob storage authentication
+- This version uses the current `@vercel/blob` SDK with Vercel OIDC authentication. Vercel supplies short-lived credentials to deployed Functions, so a long-lived `BLOB_READ_WRITE_TOKEN` is not required when the Blob store connection is configured for OIDC.
+- The upload endpoint intentionally does not check for `BLOB_READ_WRITE_TOKEN`; the SDK resolves the available OIDC credentials and connected `BLOB_STORE_ID`.
+- If the Blob store connection is still using legacy static-token authentication, configure that connection as documented by Vercel or add its read-write token as `BLOB_READ_WRITE_TOKEN`.
 
 ## Important
 - Verify the sending domain and sender address in Brevo before sending campaigns.

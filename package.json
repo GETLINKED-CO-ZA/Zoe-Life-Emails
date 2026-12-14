@@ -1,5 +1,5 @@
 {
   "name": "zoe-life-email-studio",
-  "version": "1.0.0",
-  "dependencies": { "@vercel/blob": "^1.0.0" }
+  "version": "1.1.0",
+  "dependencies": { "@vercel/blob": "^2.3.0" }
 }
