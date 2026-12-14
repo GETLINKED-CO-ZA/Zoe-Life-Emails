@@ -275,7 +275,7 @@ export default async function handler(req, res) {
 
           <tr>
             <td align="center" style="background:#59664D;padding:22px 25px 24px;">
-              ${logo ? `<img src="${logo}" width="150" alt="Zoe-Life Natural Linen" style="display:block;max-width:150px;max-height:76px;height:auto;border:0;margin:0 auto 15px;">` : `<div style="font-family:Georgia,serif;font-size:25px;letter-spacing:2px;color:#FFFFFF;margin:0 auto 15px;">ZOE-LIFE</div>`}
+              ${logo ? `<img src="${logo}" width="110" height="110" alt="Zoe-Life Natural Linen" style="display:block;width:110px;height:110px;max-width:110px;max-height:110px;object-fit:contain;border:0;margin:0 auto 15px;">` : `<div style="font-family:Georgia,serif;font-size:25px;letter-spacing:2px;color:#FFFFFF;margin:0 auto 15px;">ZOE-LIFE</div>`}
               <div style="height:1px;line-height:1px;background:#B8A889;width:52px;margin:0 auto 13px;">&nbsp;</div>
               <div style="font-size:9px;letter-spacing:3px;color:#E8E1D3;">
                 NATURALLY INSPIRED • THOUGHTFULLY CREATED
@@ -306,7 +306,7 @@ export default async function handler(req, res) {
                     <a href="https://zoelife.co.za" style="color:#59664D;text-decoration:none;">zoelife.co.za</a>
                   </td>
                   <td width="88" align="right" valign="middle" style="padding-left:12px;">
-                    ${logo ? `<img src="${logo}" width="90" alt="Zoe-Life Natural Linen logo" style="display:block;max-width:90px;max-height:65px;height:auto;border:0;margin-left:auto;">` : ''}
+                    ${logo ? `<img src="${logo}" width="56" height="56" alt="Zoe-Life Natural Linen logo" style="display:block;width:56px;height:56px;max-width:56px;max-height:56px;object-fit:contain;border:0;margin-left:auto;">` : ''}
                   </td>
                 </tr>
                 <tr>
