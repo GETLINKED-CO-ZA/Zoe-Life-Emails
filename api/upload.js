@@ -56,12 +56,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed.' });
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    return res.status(500).json({
-      error: 'Image storage is not configured (BLOB_READ_WRITE_TOKEN missing).'
-    });
-  }
-
   const { kind, dataUrl } = req.body || {};
 
   if (!['logo', 'signature', 'image'].includes(kind) ||
