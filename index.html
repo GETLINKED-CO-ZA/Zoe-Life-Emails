@@ -904,9 +904,10 @@ return {GIFEncoder:ct,applyPalette:nt,nearestColor:ot,nearestColorIndex:W,neares
 
 /* ---------- Video to auto-playing GIF ---------- */
 const VIDEO_MAX_SECONDS=10;
-const GIF_MAX_BYTES=2*1024*1024; // same limit as /api/upload
-// Tried in order (width, frames per second) until the GIF fits
-const GIF_PRESETS=[[480,10],[400,8],[320,8],[320,6],[240,6],[200,5]];
+const GIF_MAX_BYTES=3*1024*1024; // same limit as /api/upload
+// Smoothness comes first: the picture gets smaller, then the clip shorter, but frames are kept
+const GIF_FPS=12.5;
+const GIF_WIDTHS=[480,400,360,320,280];
 
 function videoStatus(text){$('videoStatus').textContent=text;}
 function waitFor(video,event){return new Promise((resolve,reject)=>{const done=()=>{clearTimeout(timer);video.removeEventListener(event,done);video.removeEventListener('error',fail);resolve();};const fail=()=>{clearTimeout(timer);reject(new Error('This video could not be read. Please save it as an MP4 (H.264) and try again.'));};const timer=setTimeout(fail,15000);video.addEventListener(event,done);video.addEventListener('error',fail);});}
@@ -920,7 +921,7 @@ async function encodeGif(video,seconds,width,fps){
   // One shared colour palette, sampled from across the clip
   const samples=new Uint8ClampedArray(w*h*4*8);
   for(let i=0;i<8;i++)samples.set(await grab(seconds*(i+0.5)/8),w*h*4*i);
-  const palette=gifenc.quantize(samples,255);
+  const palette=gifenc.quantize(samples,192);
   const clear=palette.length;palette.push([0,0,0]);
   const gif=gifenc.GIFEncoder();let shown=null;
   for(let i=0;i<count;i++){
@@ -951,12 +952,17 @@ async function videoToGif(file){
       if(!confirm(`Your video is ${Math.round(seconds)} seconds long. Email can only carry a short clip. Use the first ${VIDEO_MAX_SECONDS} seconds?`))return null;
       seconds=VIDEO_MAX_SECONDS;
     }
-    for(let i=0;i<GIF_PRESETS.length;i++){
-      videoStatus(`Preparing your video (attempt ${i+1})... please wait.`);
-      const bytes=await encodeGif(video,seconds,...GIF_PRESETS[i]);
-      if(bytes)return new File([bytes],'video.gif',{type:'image/gif'});
+    const lengths=[seconds,...[7,5,3].filter(n=>n<seconds)];
+    let attempt=0;
+    for(const length of lengths){
+      if(length<seconds&&!confirm(`To keep your video smooth it needs to be shorter. Try the first ${length} seconds?`))return null;
+      for(const width of GIF_WIDTHS){
+        videoStatus(`Preparing your video (attempt ${++attempt})... please wait.`);
+        const bytes=await encodeGif(video,length,width,GIF_FPS);
+        if(bytes)return new File([bytes],'video.gif',{type:'image/gif'});
+      }
     }
-    throw new Error('This video is too detailed to fit in an email. Please trim it to about 5 seconds and try again.');
+    throw new Error('This video is too detailed to fit in an email. Please try a steadier or simpler clip.');
   }finally{URL.revokeObjectURL(src);video.removeAttribute('src');}
 }
 
@@ -975,7 +981,7 @@ async function insertVideo(file){
 
 function chooseBlockImage(type){saveEditorCursor();pendingBlockType=type;const input=$('blockImageInput');input.multiple=type==='three';input.accept=type==='video'?'video/*':type==='gif'?'image/gif':'image/png,image/jpeg,image/webp';input.click();}
 function readDataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('Could not read image.'));r.readAsDataURL(file);});}
-async function uploadBlockImage(file,preserveGif){if(!file||file.size>2*1024*1024)throw new Error('Each image must be 2 MB or smaller.');if(preserveGif&&file.type!=='image/gif')throw new Error('Please select a GIF file.');let dataUrl=await readDataURL(file);if(!preserveGif)dataUrl=await shrinkImage(file,1600);const response=await fetch('/api/upload',{method:'POST',headers:authHeaders(),body:JSON.stringify({kind:'image',dataUrl})});const data=await response.json().catch(()=>({}));if(response.status===401){lockApp('Your session expired. Please enter the password again.');}if(!response.ok)throw new Error(data.error||'Image upload failed.');return data.url;}
+async function uploadBlockImage(file,preserveGif){if(!file||file.size>(preserveGif?3:2)*1024*1024)throw new Error(preserveGif?'Each GIF must be 3 MB or smaller.':'Each image must be 2 MB or smaller.');if(preserveGif&&file.type!=='image/gif')throw new Error('Please select a GIF file.');let dataUrl=await readDataURL(file);if(!preserveGif)dataUrl=await shrinkImage(file,1600);const response=await fetch('/api/upload',{method:'POST',headers:authHeaders(),body:JSON.stringify({kind:'image',dataUrl})});const data=await response.json().catch(()=>({}));if(response.status===401){lockApp('Your session expired. Please enter the password again.');}if(!response.ok)throw new Error(data.error||'Image upload failed.');return data.url;}
 $('blockImageInput').addEventListener('change',async e=>{const files=[...e.target.files],type=pendingBlockType;e.target.value='';if(!files.length)return;if(type==='video'){await insertVideo(files[0]);return;}if(type==='three'&&files.length!==3){alert('Select exactly three images.');return;}if(type!=='three'&&files.length!==1){alert('Select one image.');return;}uploading++;try{const urls=[];for(const f of files)urls.push(await uploadBlockImage(f,type==='gif'));if(type==='image'||type==='gif'){insertHTMLAtCursor(`<table role="presentation" data-email-block="${type}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:18px 0"><tr><td align="center"><img src="${escapeHTML(urls[0])}" alt="${type==='gif'?'Animated GIF':'Email image'}" width="320" style="display:block;width:100%;max-width:320px;height:auto;border:0"></td></tr></table><p><br></p>`);}else if(type==='three'){const cells=urls.map((u,i)=>`<td width="33.33%" style="width:33.33%;padding:3px"><img src="${escapeHTML(u)}" alt="Image ${i+1}" width="175" style="display:block;width:100%;height:auto;border:0"></td>`).join('');insertHTMLAtCursor(`<table role="presentation" data-email-block="three-images" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;margin:18px 0"><tr>${cells}</tr></table><p><br></p>`);}else if(type==='imageText'){const copy=prompt('Enter the text to appear beside the image:');if(copy!==null){const left=confirm('Place the image on the LEFT? Choose Cancel for RIGHT.');const img=`<td width="50%" valign="top" style="width:50%;padding:6px"><img src="${escapeHTML(urls[0])}" alt="Email image" width="250" style="display:block;width:100%;height:auto;border:0"></td>`;const txt=`<td width="50%" valign="middle" style="width:50%;padding:12px;font-family:Arial,sans-serif;font-size:14px;line-height:1.7;color:#48483F">${escapeHTML(copy).replace(/\n/g,'<br>')}</td>`;insertHTMLAtCursor(`<table role="presentation" data-email-block="image-text" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;margin:18px 0"><tr>${left?img+txt:txt+img}</tr></table><p><br></p>`);}}}catch(err){alert(err.message);}finally{uploading--;}});
 function editorText(){return $('body').innerText.trim();}function editorHTML(){return $('body').innerHTML.trim();}
 
