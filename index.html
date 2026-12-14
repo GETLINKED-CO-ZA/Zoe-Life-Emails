@@ -573,6 +573,7 @@ input::placeholder, textarea::placeholder { color: #B7B0A3; }
         <input id="blockImageInput" class="editor-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
         <div class="hint">Choose images or videos from your device. GIFs remain animated. Videos (up to 10 seconds) become silent, auto-playing clips with no play or pause controls.</div>
         <div class="hint" id="videoStatus" role="status"></div>
+        <div class="hint"><span id="draftStatus">Your draft is saved automatically on this device.</span> <button type="button" onclick="clearDraft()">Clear draft</button></div>
       </div>
 
       <div class="field">
@@ -1480,6 +1481,43 @@ async function sendEmails() {
     backBtn.disabled = false;
   }
 }
+
+/* ---------- Auto-saved draft (survives a refresh) ---------- */
+const DRAFT_KEY='zoeLifeDraft';
+let draftTimer=null;
+function saveDraft(){
+  clearTimeout(draftTimer);draftTimer=null;
+  try{
+    localStorage.setItem(DRAFT_KEY,JSON.stringify({subject:$('subject').value,message:$('body').innerHTML,recipients:$('recipients').value,signature:assets.signature}));
+    $('draftStatus').textContent='Draft saved on this device.';
+  }catch{$('draftStatus').textContent='The draft could not be saved. Keep this page open.';}
+}
+function queueSave(){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,400);}
+function clearDraft(){
+  if(sending||uploading){alert('Please wait until the current upload or send has finished.');return;}
+  if(!confirm('Clear the subject, message, recipients and signature and start again?'))return;
+  clearTimeout(draftTimer);draftTimer=null;
+  try{localStorage.removeItem(DRAFT_KEY);}catch{}
+  location.reload();
+}
+(function restoreDraft(){
+  try{
+    const draft=JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if(!draft)return;
+    $('subject').value=draft.subject||'';
+    $('body').innerHTML=draft.message||'';
+    $('recipients').value=draft.recipients||'';
+    $('recipients').dispatchEvent(new Event('input'));
+    if(draft.signature){assets.signature=draft.signature;renderAsset('signature');}
+  }catch{}
+})();
+['subject','recipients'].forEach(id=>$(id).addEventListener('input',queueSave));
+new MutationObserver(queueSave).observe($('body'),{childList:true,subtree:true,characterData:true,attributes:true});
+// The signature is added or removed outside the text boxes
+const originalSetAsset=setAsset;
+setAsset=(kind,url)=>{originalSetAsset(kind,url);if(kind==='signature')queueSave();};
+// Save anything still waiting when the page is closed or refreshed
+window.addEventListener('pagehide',()=>{if(draftTimer)saveDraft();});
 </script>
 </body>
 </html>
